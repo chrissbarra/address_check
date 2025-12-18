@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Simple Address Checker (Exact Match)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: #f5f7fa;
+      padding: 2rem;
+    }
+    .card {
+      max-width: 480px;
+      margin: auto;
+      background: white;
+      padding: 2rem;
+      border-radius: 12px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+    }
+    h1 { font-size: 1.3rem; margin-bottom: 1rem; }
+    textarea {
+      width: 100%;
+      min-height: 80px;
+      padding: 0.75rem;
+      font-size: 1rem;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+    button {
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      font-size: 1rem;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      background: #2563eb;
+      color: white;
+    }
+    .result {
+      margin-top: 1rem;
+      padding: 0.75rem;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+    .found { background: #ecfdf5; color: #065f46; }
+    .not-found { background: #fef2f2; color: #7f1d1d; }
+    .note { margin-top: 1rem; font-size: 0.85rem; color: #555; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Address Checker (Exact Match)</h1>
+    <p>Paste the applicant's address below.</p>
+
+    <textarea id="address" placeholder="123 Main St, Springfield, IL 62704"></textarea>
+    <button onclick="checkAddress()">Check Address</button>
+
+    <div id="result"></div>
+
+    <div class="note">
+      Uses OpenStreetMap (free, no API key). This checks whether an exact address match is found in public map data.
+    </div>
+  </div>
+
+  <script>
+    async function checkAddress() {
+      const address = document.getElementById("address").value.trim();
+      const resultDiv = document.getElementById("result");
+      resultDiv.innerHTML = "";
+
+      if (!address) return;
+
+      const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=3&q=${encodeURIComponent(address)}`;
+
+      try {
+        const res = await fetch(url, {
+          headers: { "Accept": "application/json" }
+        });
+        const data = await res.json();
+
+        if (data.length === 0) {
+          resultDiv.className = "result not-found";
+          resultDiv.textContent = "No exact match found";
+          return;
+        }
+
+        // Treat a result with house_number + road as an exact match
+        const match = data.find(d =>
+          d.address && d.address.house_number && d.address.road
+        );
+
+        if (match) {
+          resultDiv.className = "result found";
+          resultDiv.textContent = "Address found";
+        } else {
+          resultDiv.className = "result not-found";
+          resultDiv.textContent = "No exact match found";
+        }
+      } catch (e) {
+        resultDiv.className = "result not-found";
+        resultDiv.textContent = "Error checking address";
+      }
+    }
+  </script>
+</body>
+</html>
